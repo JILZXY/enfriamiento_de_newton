@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import "components"
 
 ApplicationWindow {
     id: window
@@ -31,30 +32,7 @@ ApplicationWindow {
                 font.letterSpacing: 1
             }
 
-            Repeater {
-                model: ["FILE", "EDIT", "VIEW", "TOOLS", "HELP"]
-                delegate: Item {
-                    width: menuLabel.implicitWidth
-                    height: 44
-
-                    Text {
-                        id: menuLabel
-                        text: modelData
-                        color: index === 0 ? "#4fc3f7" : "#888aaa"
-                        font.pixelSize: 11
-                        font.letterSpacing: 1
-                        anchors.centerIn: parent
-                    }
-                    // Subrayado en FILE
-                    Rectangle {
-                        visible: index === 0
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: 2
-                        color: "#4fc3f7"
-                    }
-                }
-            }
+            // (Menu repeater removed — header keeps app title and action buttons)
         }
 
         // Botones derecha: RESET + EXPORT DATA
@@ -154,7 +132,7 @@ ApplicationWindow {
                         value: engine.T0
                         minVal: 30.0; maxVal: 200.0
                         decimals: 1; unit: "°C"
-                        onValueChanged: engine.T0 = newVal
+                        onParamChanged: engine.T0 = newVal
                     }
 
                     ParamSlider {
@@ -162,7 +140,7 @@ ApplicationWindow {
                         value: engine.Ta
                         minVal: 0.0; maxVal: 50.0
                         decimals: 1; unit: "°C"
-                        onValueChanged: engine.Ta = newVal
+                        onParamChanged: engine.Ta = newVal
                     }
 
                     ParamSlider {
@@ -170,7 +148,7 @@ ApplicationWindow {
                         value: engine.k
                         minVal: 0.001; maxVal: 0.5
                         decimals: 3; unit: ""
-                        onValueChanged: engine.k = newVal
+                        onParamChanged: engine.k = newVal
                     }
 
                     // MAX TIME y RESOLUTION
@@ -454,23 +432,28 @@ ApplicationWindow {
                     border.color: "#1a1a2e"
                     border.width: 1
 
-                    // Imagen de la gráfica generada por matplotlib
-                    // Se actualiza cada vez que engine emite resultsReady
+                    // Gráfica central renderizada por matplotlib (Option A)
                     Image {
                         id: chartImage
                         anchors.fill: parent
                         anchors.margins: 8
                         fillMode: Image.PreserveAspectFit
-                        source: engine.chartImagePath
+                        asynchronous: true
                         cache: false
+                        source: "file:///" + engine.chartImagePath
 
-                        // Placeholder cuando no hay simulación
-                        Text {
-                            anchors.centerIn: parent
-                            visible: chartImage.source === ""
-                            text: "Corre la simulación para ver la gráfica"
-                            color: "#333355"
-                            font.pixelSize: 13
+                        // Placeholder text overlay when no image present
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "transparent"
+                            visible: chartImage.source === "" || chartImage.status === Image.Null
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Corre la simulación para ver la gráfica"
+                                color: "#333355"
+                                font.pixelSize: 13
+                            }
                         }
                     }
                 }
@@ -553,10 +536,15 @@ ApplicationWindow {
     Connections {
         target: engine
 
-        // Cuando la simulación termina, forzar recarga de la imagen
+        // Cuando la simulación termina, forzar recarga de la imagen (Option A)
         function onResultsReady() {
-            chartImage.source = ""
-            chartImage.source = "file:///" + engine.chartImagePath
+            try {
+                // Forzar recarga del PNG generado por el backend con cache-busting
+                chartImage.source = ""
+                chartImage.source = "file:///" + engine.chartImagePath + "?t=" + Date.now()
+            } catch (e) {
+                console.log("onResultsReady error:", e)
+            }
         }
 
         // Notificación cuando el GIF se guardó

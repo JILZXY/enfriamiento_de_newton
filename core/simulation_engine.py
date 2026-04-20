@@ -238,6 +238,23 @@ class SimulationEngine(QObject):
             f'T\u2080={self._T0}°C, T_ambiente={self._Ta}°C, k={self._k}. '
             f'Target de {self._T_target}°C alcanzado en {t_est:.1f} {frac}."'
         )
+
+    @Slot('QVariant')
+    def populateChart(self, series):
+        """Llenar un `LineSeries` de QML con los datos de la última simulación.
+        Se espera que `series` sea el objeto QML (LineSeries) pasado desde QML.
+        """
+        try:
+            # series es un QObject expuesto desde QML; llamar a sus métodos desde Python
+            series.clear()
+            t_list = self._resultado.get("t", [])
+            T_list = self._resultado.get("T", [])
+            for t, T in zip(t_list, T_list):
+                # append acepta (x, y)
+                series.append(float(t), float(T))
+        except Exception as e:
+            # Emitir error para depuración en QML
+            self.errorOcurred.emit(f"populateChart error: {e}")
         
 chartImagePathChanged = Signal(str)
 stepSizeChanged       = Signal(float)

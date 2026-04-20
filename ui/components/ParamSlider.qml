@@ -13,7 +13,7 @@ Item {
     property int    decimals  : 1
     property string unit      : "°C"
 
-    signal valueChanged(real newVal)
+    signal paramChanged(real newVal)
 
     // Label + valor actual
     Row {
@@ -49,7 +49,10 @@ Item {
         value: root.value
         stepSize: root.decimals === 0 ? 1 : 0.001
 
-        onValueChanged: root.valueChanged(value)
+        onMoved: {
+            root.value = value
+            root.paramChanged(value)
+        }
 
         background: Rectangle {
             x: slider.leftPadding

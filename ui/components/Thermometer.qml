@@ -19,8 +19,10 @@ Item {
         id: tubeBg
         anchors.horizontalCenter: parent.horizontalCenter
         width: 24
-        height: parent.height - 50
-        y: 10
+        anchors.top: tempLabel.bottom
+        anchors.topMargin: 6
+        anchors.bottom: bulb.top
+        anchors.bottomMargin: 6
         radius: 12
         color: "#2a2a4a"
     }
@@ -45,6 +47,7 @@ Item {
 
     // Bulbo inferior
     Rectangle {
+        id: bulb
         width: 36; height: 36
         radius: 18
         anchors.horizontalCenter: parent.horizontalCenter
@@ -59,6 +62,7 @@ Item {
 
     // Temperatura encima
     Text {
+        id: tempLabel
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.currentTemp.toFixed(1) + "°C"
